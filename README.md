@@ -49,6 +49,8 @@ Safe by default. Out of the box, `dry_run` defaults to `true` (`dry_run ?? true`
 
 ## Architecture
 
+![Workflow Overview](assets/workflow-overview.png)
+
 ```mermaid
 flowchart TD
     T1[Manual Trigger] --> CFG
