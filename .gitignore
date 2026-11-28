@@ -1,0 +1,19 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+
+# Local Test Payloads & Diff Exports
+test-payloads/
+exports/
+migration-plan-*.json
+migration-plan-*.md
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

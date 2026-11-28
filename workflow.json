@@ -1,0 +1,427 @@
+{
+  "name": "n8n-hubspot-sandbox-to-production-schema-promoter",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Trigger & Run Configuration\n- Supports **Manual Trigger** and **Webhook Trigger** (`POST /webhook/hubspot-schema-promoter`).\n- Defaults `dry_run` to `true` if omitted.\n- Configurable `object_types` array (`contacts`, `companies`, `deals`, `tickets`).",
+        "height": 220,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-trigger-01",
+      "name": "Sticky Note - Trigger",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 120]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual-01",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 380]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hubspot-schema-promoter",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "trigger-webhook-01",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 560],
+      "webhookId": "hubspot-schema-promoter-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.body || $input.first().json || {};\nconst dryRun = raw.dry_run !== undefined ? Boolean(raw.dry_run) : true;\nconst objectTypes = Array.isArray(raw.object_types) && raw.object_types.length > 0\n  ? raw.object_types\n  : ['contacts', 'companies', 'deals', 'tickets'];\n\nreturn objectTypes.map(objectType => ({\n  json: {\n    dry_run: dryRun,\n    object_types: objectTypes,\n    objectType\n  }\n}));"
+      },
+      "id": "code-init-config-01",
+      "name": "Normalize Run Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 460]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Schema Extraction (Sandbox vs. Production)\nFetches Property Groups, Properties, and Pipelines via HubSpot CRM v3 APIs using predefined App Token credentials (`YOUR_SANDBOX_HUBSPOT_CREDENTIAL` and `YOUR_PROD_HUBSPOT_CREDENTIAL`).",
+        "height": 220,
+        "width": 520,
+        "color": 6
+      },
+      "id": "note-fetch-02",
+      "name": "Sticky Note - Fetch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 120]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/v3/properties/{{ $json.objectType }}/groups",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "id": "http-sb-groups-01",
+      "name": "Sandbox - Get Property Groups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 360],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_SANDBOX_HUBSPOT_CREDENTIAL_ID",
+          "name": "YOUR_SANDBOX_HUBSPOT_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/v3/properties/{{ $json.objectType }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "id": "http-sb-props-01",
+      "name": "Sandbox - Get Properties",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 520],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_SANDBOX_HUBSPOT_CREDENTIAL_ID",
+          "name": "YOUR_SANDBOX_HUBSPOT_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/v3/pipelines/{{ $json.objectType }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "id": "http-sb-pipes-01",
+      "name": "Sandbox - Get Pipelines",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 680],
+      "continueOnFail": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_SANDBOX_HUBSPOT_CREDENTIAL_ID",
+          "name": "YOUR_SANDBOX_HUBSPOT_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/v3/properties/{{ $json.objectType }}/groups",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "id": "http-pr-groups-01",
+      "name": "Production - Get Property Groups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 360],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_PROD_HUBSPOT_CREDENTIAL_ID",
+          "name": "YOUR_PROD_HUBSPOT_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/v3/properties/{{ $json.objectType }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "id": "http-pr-props-01",
+      "name": "Production - Get Properties",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 520],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_PROD_HUBSPOT_CREDENTIAL_ID",
+          "name": "YOUR_PROD_HUBSPOT_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com/crm/v3/pipelines/{{ $json.objectType }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {}
+      },
+      "id": "http-pr-pipes-01",
+      "name": "Production - Get Pipelines",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 680],
+      "continueOnFail": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_PROD_HUBSPOT_CREDENTIAL_ID",
+          "name": "YOUR_PROD_HUBSPOT_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const configs = $('Normalize Run Config').all().map(i => i.json);\nconst dryRun = configs[0]?.dry_run ?? true;\nconst objectTypes = configs[0]?.object_types || [];\n\nconst sbGroupsAll = $('Sandbox - Get Property Groups').all();\nconst sbPropsAll = $('Sandbox - Get Properties').all();\nconst sbPipesAll = $('Sandbox - Get Pipelines').all();\n\nconst prGroupsAll = $('Production - Get Property Groups').all();\nconst prPropsAll = $('Production - Get Properties').all();\nconst prPipesAll = $('Production - Get Pipelines').all();\n\nconst sandbox = {};\nconst production = {};\n\nobjectTypes.forEach((objType, idx) => {\n  sandbox[objType] = {\n    groups: sbGroupsAll[idx]?.json?.results || [],\n    properties: sbPropsAll[idx]?.json?.results || [],\n    pipelines: sbPipesAll[idx]?.json?.results || []\n  };\n  production[objType] = {\n    groups: prGroupsAll[idx]?.json?.results || [],\n    properties: prPropsAll[idx]?.json?.results || [],\n    pipelines: prPipesAll[idx]?.json?.results || []\n  };\n});\n\nreturn [{ json: { dry_run: dryRun, object_types: objectTypes, sandbox, production } }];"
+      },
+      "id": "code-bundle-schemas-01",
+      "name": "Bundle Sandbox & Prod Schemas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1260, 520]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Diff Engine & Safety Gate\n- Computes non-destructive migration plan (`v1.0.0`) & Markdown summary.\n- **Safety Gate:** If `dry_run === true`, stops immediately and outputs the review report without touching Production.",
+        "height": 220,
+        "width": 520,
+        "color": 3
+      },
+      "id": "note-diff-03",
+      "name": "Sticky Note - Diff & Gate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1480, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst dryRun = input.dry_run !== undefined ? Boolean(input.dry_run) : true;\nconst objectTypes = Array.isArray(input.object_types) && input.object_types.length > 0\n  ? input.object_types\n  : [\"contacts\", \"companies\", \"deals\", \"tickets\"];\n\nconst sandboxData = input.sandbox || {};\nconst prodData = input.production || {};\n\nconst plan = {\n  schema_version: \"1.0.0\",\n  generated_at: new Date().toISOString(),\n  dry_run: dryRun,\n  object_types: objectTypes,\n  summary: {\n    CREATE_GROUP: 0,\n    CREATE_PROPERTY: 0,\n    UPDATE_PROPERTY_SAFE: 0,\n    CREATE_PIPELINE: 0,\n    UPDATE_PIPELINE_STAGES: 0,\n    SKIPPED_DESTRUCTIVE: 0\n  },\n  actions: [],\n  skipped: []\n};\n\nfor (const objType of objectTypes) {\n  const sbGroups = (sandboxData[objType]?.groups || []).filter(g => !g.archived);\n  const prGroups = (prodData[objType]?.groups || []).filter(g => !g.archived);\n  const prGroupMap = new Map(prGroups.map(g => [g.name, g]));\n\n  // 1. Diff Property Groups\n  for (const sbGroup of sbGroups) {\n    if (sbGroup.hubspotDefined) continue;\n    if (!prGroupMap.has(sbGroup.name)) {\n      plan.actions.push({\n        category: \"CREATE_GROUP\",\n        order: 1,\n        objectType: objType,\n        name: sbGroup.name,\n        payload: {\n          name: sbGroup.name,\n          label: sbGroup.label,\n          displayOrder: sbGroup.displayOrder ?? -1\n        }\n      });\n      plan.summary.CREATE_GROUP++;\n    }\n  }\n\n  // 2. Diff Custom Properties\n  const sbProps = (sandboxData[objType]?.properties || []).filter(p => !p.archived && !p.hubspotDefined);\n  const prProps = (prodData[objType]?.properties || []).filter(p => !p.archived);\n  const prPropMap = new Map(prProps.map(p => [p.name, p]));\n\n  for (const sbProp of sbProps) {\n    const prProp = prPropMap.get(sbProp.name);\n    if (!prProp) {\n      const createPayload = {\n        name: sbProp.name,\n        label: sbProp.label,\n        type: sbProp.type,\n        fieldType: sbProp.fieldType,\n        groupName: sbProp.groupName,\n        description: sbProp.description || \"\"\n      };\n      if (Array.isArray(sbProp.options) && sbProp.options.length > 0) {\n        createPayload.options = sbProp.options.map((opt, idx) => ({\n          label: opt.label,\n          value: opt.value,\n          description: opt.description || \"\",\n          displayOrder: opt.displayOrder ?? idx,\n          hidden: Boolean(opt.hidden)\n        }));\n      }\n      plan.actions.push({\n        category: \"CREATE_PROPERTY\",\n        order: 2,\n        objectType: objType,\n        name: sbProp.name,\n        payload: createPayload\n      });\n      plan.summary.CREATE_PROPERTY++;\n      continue;\n    }\n\n    // Existing property in Production -> Check destructive changes first\n    if (sbProp.type !== prProp.type || sbProp.fieldType !== prProp.fieldType) {\n      plan.skipped.push({\n        category: \"SKIPPED_DESTRUCTIVE\",\n        objectType: objType,\n        entity: \"property\",\n        name: sbProp.name,\n        reason: `Type mismatch: Sandbox (${sbProp.type}/${sbProp.fieldType}) vs Production (${prProp.type}/${prProp.fieldType})`\n      });\n      plan.summary.SKIPPED_DESTRUCTIVE++;\n      continue;\n    }\n\n    const patchPayload = {};\n    const changeDetails = [];\n\n    if (sbProp.label !== prProp.label) {\n      patchPayload.label = sbProp.label;\n      changeDetails.push(`label: \"${prProp.label}\" -> \"${sbProp.label}\"`);\n    }\n    if ((sbProp.description || \"\") !== (prProp.description || \"\")) {\n      patchPayload.description = sbProp.description || \"\";\n      changeDetails.push(\"description updated\");\n    }\n\n    // Option comparison (append-only allowed; deletions or label/value mutations flagged)\n    if (Array.isArray(sbProp.options) && sbProp.options.length > 0) {\n      const prOptions = Array.isArray(prProp.options) ? prProp.options : [];\n      const prOptMap = new Map(prOptions.map(o => [o.value, o]));\n      const sbOptValues = new Set(sbProp.options.map(o => o.value));\n\n      const removedOptions = prOptions.filter(o => !sbOptValues.has(o.value));\n      if (removedOptions.length > 0) {\n        plan.skipped.push({\n          category: \"SKIPPED_DESTRUCTIVE\",\n          objectType: objType,\n          entity: \"property_options\",\n          name: sbProp.name,\n          reason: `Option deletion/value change detected in Sandbox for values: ${removedOptions.map(o => o.value).join(\", \")}`\n        });\n        plan.summary.SKIPPED_DESTRUCTIVE++;\n      }\n\n      const newOptions = sbProp.options.filter(o => !prOptMap.has(o.value));\n      if (newOptions.length > 0) {\n        patchPayload.options = [\n          ...prOptions,\n          ...newOptions.map((opt, idx) => ({\n            label: opt.label,\n            value: opt.value,\n            description: opt.description || \"\",\n            displayOrder: opt.displayOrder ?? (prOptions.length + idx),\n            hidden: Boolean(opt.hidden)\n          }))\n        ];\n        changeDetails.push(`appended ${newOptions.length} option(s): ${newOptions.map(o => o.value).join(\", \")}`);\n      }\n    }\n\n    if (Object.keys(patchPayload).length > 0) {\n      plan.actions.push({\n        category: \"UPDATE_PROPERTY_SAFE\",\n        order: 2,\n        objectType: objType,\n        name: sbProp.name,\n        details: changeDetails,\n        payload: patchPayload\n      });\n      plan.summary.UPDATE_PROPERTY_SAFE++;\n    }\n  }\n\n  // 3. Diff Pipelines & Stages (only applicable to deals/tickets/custom objects with pipelines)\n  const sbPipelines = (sandboxData[objType]?.pipelines || []).filter(p => !p.archived);\n  const prPipelines = (prodData[objType]?.pipelines || []).filter(p => !p.archived);\n  const prPipeByLabel = new Map(prPipelines.map(p => [p.label.toLowerCase(), p]));\n\n  for (const sbPipe of sbPipelines) {\n    const prPipe = prPipeByLabel.get(sbPipe.label.toLowerCase());\n    if (!prPipe) {\n      plan.actions.push({\n        category: \"CREATE_PIPELINE\",\n        order: 3,\n        objectType: objType,\n        name: sbPipe.label,\n        payload: {\n          label: sbPipe.label,\n          displayOrder: sbPipe.displayOrder ?? 0,\n          stages: (sbPipe.stages || []).map((st, idx) => ({\n            label: st.label,\n            displayOrder: st.displayOrder ?? idx,\n            metadata: st.metadata || {}\n          }))\n        }\n      });\n      plan.summary.CREATE_PIPELINE++;\n      continue;\n    }\n\n    // Check for missing stages in existing Production pipeline (append-only)\n    const prStages = prPipe.stages || [];\n    const prStageLabels = new Set(prStages.map(s => s.label.toLowerCase()));\n    const sbStages = sbPipe.stages || [];\n    const sbStageLabels = new Set(sbStages.map(s => s.label.toLowerCase()));\n\n    const removedStages = prStages.filter(s => !sbStageLabels.has(s.label.toLowerCase()));\n    if (removedStages.length > 0) {\n      plan.skipped.push({\n        category: \"SKIPPED_DESTRUCTIVE\",\n        objectType: objType,\n        entity: \"pipeline_stages\",\n        name: sbPipe.label,\n        reason: `Production stage(s) absent in Sandbox: ${removedStages.map(s => s.label).join(\", \")}`\n      });\n      plan.summary.SKIPPED_DESTRUCTIVE++;\n    }\n\n    const newStages = sbStages.filter(s => !prStageLabels.has(s.label.toLowerCase()));\n    if (newStages.length > 0) {\n      plan.actions.push({\n        category: \"UPDATE_PIPELINE_STAGES\",\n        order: 3,\n        objectType: objType,\n        pipelineId: prPipe.id,\n        name: sbPipe.label,\n        details: [`add ${newStages.length} stage(s): ${newStages.map(s => s.label).join(\", \")}`],\n        payload: {\n          label: prPipe.label,\n          displayOrder: prPipe.displayOrder,\n          stages: [\n            ...prStages.map(s => ({\n              id: s.id,\n              label: s.label,\n              displayOrder: s.displayOrder,\n              metadata: s.metadata || {}\n            })),\n            ...newStages.map((s, idx) => ({\n              label: s.label,\n              displayOrder: prStages.length + idx,\n              metadata: s.metadata || {}\n            }))\n          ]\n        }\n      });\n      plan.summary.UPDATE_PIPELINE_STAGES++;\n    }\n  }\n}\n\n// Sort actions strictly by dependency order: 1. Groups -> 2. Properties -> 3. Pipelines\nplan.actions.sort((a, b) => a.order - b.order);\n\n// Generate Markdown Summary Report\nconst mdLines = [\n  `# HubSpot Schema Migration Plan (v${plan.schema_version})`,\n  ``,\n  `- **Generated At:** ${plan.generated_at}`,\n  `- **Execution Mode:** ${dryRun ? \"DRY RUN (Preview Only — No Production Changes Applied)\" : \"LIVE APPLY (Non-Destructive Promotion)\"}`,\n  `- **Target Objects:** ${objectTypes.join(\", \")}`,\n  ``,\n  `## Summary`,\n  `| Action Category | Count |`,\n  `| :--- | :---: |`,\n  `| CREATE_GROUP | ${plan.summary.CREATE_GROUP} |`,\n  `| CREATE_PROPERTY | ${plan.summary.CREATE_PROPERTY} |`,\n  `| UPDATE_PROPERTY_SAFE | ${plan.summary.UPDATE_PROPERTY_SAFE} |`,\n  `| CREATE_PIPELINE | ${plan.summary.CREATE_PIPELINE} |`,\n  `| UPDATE_PIPELINE_STAGES | ${plan.summary.UPDATE_PIPELINE_STAGES} |`,\n  `| SKIPPED_DESTRUCTIVE | ${plan.summary.SKIPPED_DESTRUCTIVE} |`,\n  ``,\n  `## Planned Non-Destructive Actions`,\n  ...(plan.actions.length === 0\n    ? [\"No safe schema additions or metadata updates detected.\"]\n    : plan.actions.map((a, i) => `${i + 1}. **[${a.category}]** \\`${a.objectType}\\` -> \\`${a.name}\\`${a.details ? ` (${a.details.join(\"; \")})` : \"\"}`)),\n  ``,\n  `## Skipped / Manual Review Required`,\n  ...(plan.skipped.length === 0\n    ? [\"No destructive or conflicting schema changes detected.\"]\n    : plan.skipped.map((s, i) => `${i + 1}. **[${s.category}]** \\`${s.objectType}\\` -> \\`${s.name}\\`: ${s.reason}`))\n];\n\nreturn [{\n  json: {\n    ...plan,\n    markdown_report: mdLines.join(\"\\n\")\n  }\n}];"
+      },
+      "id": "code-diff-engine-01",
+      "name": "Schema Diff Engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1520, 520]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-dry-run-01",
+              "leftValue": "={{ $json.dry_run }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-safety-gate-01",
+      "name": "Safety Gate (Is Dry Run?)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1780, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $input.first().json;\nreturn [{\n  json: {\n    status: 'DRY_RUN_COMPLETED',\n    message: 'Dry run completed. Review markdown_report before executing with dry_run: false.',\n    schema_version: plan.schema_version,\n    summary: plan.summary,\n    markdown_report: plan.markdown_report,\n    actions: plan.actions,\n    skipped: plan.skipped\n  }\n}];"
+      },
+      "id": "code-dry-run-output-01",
+      "name": "Dry Run Report Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2060, 380]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Non-Destructive Execution Branch\n- Executes safe actions in strict dependency order: **1. Groups -> 2. Properties -> 3. Pipelines**.\n- Throttled via **SplitInBatches (1 item)** + **Wait (250ms)** to respect HubSpot API burst limits.\n- Logs errors cleanly without halting remaining items.",
+        "height": 220,
+        "width": 660,
+        "color": 5
+      },
+      "id": "note-apply-04",
+      "name": "Sticky Note - Apply Branch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2040, 720]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $input.first().json;\nif (!plan.actions || plan.actions.length === 0) {\n  return [];\n}\nreturn plan.actions.map(action => ({\n  json: {\n    ...action,\n    schema_version: plan.schema_version\n  }\n}));"
+      },
+      "id": "code-explode-actions-01",
+      "name": "Explode Ordered Actions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2060, 580]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "batch-rate-limit-01",
+      "name": "Split In Batches (Rate Limit)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [2300, 580]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nlet method = 'POST';\nlet endpoint = '';\n\nswitch (item.category) {\n  case 'CREATE_GROUP':\n    method = 'POST';\n    endpoint = `https://api.hubapi.com/crm/v3/properties/${item.objectType}/groups`;\n    break;\n  case 'CREATE_PROPERTY':\n    method = 'POST';\n    endpoint = `https://api.hubapi.com/crm/v3/properties/${item.objectType}`;\n    break;\n  case 'UPDATE_PROPERTY_SAFE':\n    method = 'PATCH';\n    endpoint = `https://api.hubapi.com/crm/v3/properties/${item.objectType}/${item.name}`;\n    break;\n  case 'CREATE_PIPELINE':\n    method = 'POST';\n    endpoint = `https://api.hubapi.com/crm/v3/pipelines/${item.objectType}`;\n    break;\n  case 'UPDATE_PIPELINE_STAGES':\n    method = 'PATCH';\n    endpoint = `https://api.hubapi.com/crm/v3/pipelines/${item.objectType}/${item.pipelineId}`;\n    break;\n  default:\n    throw new Error(`Unsupported action category: ${item.category}`);\n}\n\nreturn [{\n  json: {\n    ...item,\n    http_method: method,\n    http_url: endpoint\n  }\n}];"
+      },
+      "id": "code-route-endpoint-01",
+      "name": "Resolve HubSpot v3 Endpoint",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2540, 580]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.http_method }}",
+        "url": "={{ $json.http_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "http-apply-prod-01",
+      "name": "Production - Apply Schema Change",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2780, 580],
+      "continueOnFail": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_PROD_HUBSPOT_CREDENTIAL_ID",
+          "name": "YOUR_PROD_HUBSPOT_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 250,
+        "unit": "milliseconds"
+      },
+      "id": "wait-throttle-01",
+      "name": "Rate Limit Throttle (250ms)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [3020, 580],
+      "webhookId": "hubspot-schema-promoter-wait"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all().map(i => i.json);\nconst succeeded = results.filter(r => !r.error);\nconst failed = results.filter(r => r.error);\n\nreturn [{\n  json: {\n    status: failed.length === 0 ? 'PROMOTION_COMPLETED' : 'PROMOTION_COMPLETED_WITH_ERRORS',\n    applied_count: succeeded.length,\n    failed_count: failed.length,\n    errors: failed.map(f => ({\n      category: f.category,\n      objectType: f.objectType,\n      name: f.name,\n      error: f.error\n    }))\n  }\n}];"
+      },
+      "id": "code-audit-summary-01",
+      "name": "Execution Audit & Error Logger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2540, 820]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{"node": "Normalize Run Config", "type": "main", "index": 0}]]
+    },
+    "Webhook Trigger": {
+      "main": [[{"node": "Normalize Run Config", "type": "main", "index": 0}]]
+    },
+    "Normalize Run Config": {
+      "main": [[
+        {"node": "Sandbox - Get Property Groups", "type": "main", "index": 0},
+        {"node": "Sandbox - Get Properties", "type": "main", "index": 0},
+        {"node": "Sandbox - Get Pipelines", "type": "main", "index": 0},
+        {"node": "Production - Get Property Groups", "type": "main", "index": 0},
+        {"node": "Production - Get Properties", "type": "main", "index": 0},
+        {"node": "Production - Get Pipelines", "type": "main", "index": 0}
+      ]]
+    },
+    "Sandbox - Get Property Groups": {
+      "main": [[{"node": "Bundle Sandbox & Prod Schemas", "type": "main", "index": 0}]]
+    },
+    "Sandbox - Get Properties": {
+      "main": [[{"node": "Bundle Sandbox & Prod Schemas", "type": "main", "index": 0}]]
+    },
+    "Sandbox - Get Pipelines": {
+      "main": [[{"node": "Bundle Sandbox & Prod Schemas", "type": "main", "index": 0}]]
+    },
+    "Production - Get Property Groups": {
+      "main": [[{"node": "Bundle Sandbox & Prod Schemas", "type": "main", "index": 0}]]
+    },
+    "Production - Get Properties": {
+      "main": [[{"node": "Bundle Sandbox & Prod Schemas", "type": "main", "index": 0}]]
+    },
+    "Production - Get Pipelines": {
+      "main": [[{"node": "Bundle Sandbox & Prod Schemas", "type": "main", "index": 0}]]
+    },
+    "Bundle Sandbox & Prod Schemas": {
+      "main": [[{"node": "Schema Diff Engine", "type": "main", "index": 0}]]
+    },
+    "Schema Diff Engine": {
+      "main": [[{"node": "Safety Gate (Is Dry Run?)", "type": "main", "index": 0}]]
+    },
+    "Safety Gate (Is Dry Run?)": {
+      "main": [
+        [{"node": "Dry Run Report Output", "type": "main", "index": 0}],
+        [{"node": "Explode Ordered Actions", "type": "main", "index": 0}]
+      ]
+    },
+    "Explode Ordered Actions": {
+      "main": [[{"node": "Split In Batches (Rate Limit)", "type": "main", "index": 0}]]
+    },
+    "Split In Batches (Rate Limit)": {
+      "main": [
+        [{"node": "Execution Audit & Error Logger", "type": "main", "index": 0}],
+        [{"node": "Resolve HubSpot v3 Endpoint", "type": "main", "index": 0}]
+      ]
+    },
+    "Resolve HubSpot v3 Endpoint": {
+      "main": [[{"node": "Production - Apply Schema Change", "type": "main", "index": 0}]]
+    },
+    "Production - Apply Schema Change": {
+      "main": [[{"node": "Rate Limit Throttle (250ms)", "type": "main", "index": 0}]]
+    },
+    "Rate Limit Throttle (250ms)": {
+      "main": [[{"node": "Split In Batches (Rate Limit)", "type": "main", "index": 0}]]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {"name": "HubSpot"},
+    {"name": "RevOps"},
+    {"name": "Schema-Migration"}
+  ]
+}
